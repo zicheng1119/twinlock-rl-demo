@@ -1,0 +1,426 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,">
+<title>双机器人协作密室 · 实验 D 回放</title>
+<style>
+:root{--ink:#102c3b;--sub:#496171;--muted:#647b89;--teal:#006681;--orange:#c85413;--green:#107352;--red:#b33843;--line:#d4dfe1;--paper:#f3f6f6;--mono:"SFMono-Regular",Consolas,"Liberation Mono",monospace}
+*{box-sizing:border-box}
+body{margin:0;color:var(--ink);background:var(--paper);font:15px/1.55 "PingFang SC","Microsoft Yahei","Noto Sans CJK SC",sans-serif;-webkit-font-smoothing:antialiased}
+main{max-width:1270px;margin:auto;padding:clamp(12px,2.6vh,26px) clamp(18px,3vw,44px)}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(23px,2.2vw,31px);letter-spacing:.03em;line-height:1.25}
+button,select,input{font:inherit;color:inherit;cursor:pointer;accent-color:var(--teal)}
+button,select{display:inline-flex;align-items:center;justify-content:center;background:white;border:1px solid var(--line);border-radius:8px;font-weight:600;font-size:14px;padding:7px 13px;white-space:nowrap;gap:7px;transition:background .15s,border-color .15s}
+button:hover:not(:disabled),select:hover{background:#e9f5f7;border-color:#93b5bc}
+button:disabled{cursor:default;opacity:.5}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #0783a8;outline-offset:3px}
+svg{display:block;flex:none}
+header,.title,.nav,.choices,.mapHead,.ctrl,.statHead,.now,.boardName,.legend,.sig,.quick{display:flex;align-items:center}
+header,.mapHead,.statHead,.now,.sig{justify-content:space-between}
+.title{gap:13px}
+.kicker{color:var(--teal);font:bold 13px var(--mono);border-left:1px solid #abc0c7;padding:3px 0 3px 14px;letter-spacing:.04em}
+header p{font-size:15px;color:var(--sub);margin-top:7px}
+.nav{padding:14px 0;gap:24px;flex-wrap:wrap}
+.choices{gap:6px}
+.choices+.choices{border-left:1px solid #bbcdd2;padding-left:24px}
+.choices>span{margin-right:5px;font:600 13px var(--mono);color:var(--sub)}
+.choices button{padding:6px 15px}
+.choices button[aria-pressed=true],.choices button[aria-pressed=true]:hover,.primary,.primary:hover:not(:disabled){color:white;background:var(--teal);border-color:var(--teal)}
+.primary:hover:not(:disabled){background:#004e63}
+.viewer{display:grid;grid-template-columns:minmax(0,1fr) 31%;gap:18px;align-items:stretch}
+.playfield,.story,.stats,dialog{background:white;border:1px solid var(--line);border-radius:15px;box-shadow:0 3px 9px #14394904}
+.playfield{padding:0 clamp(10px,1.5vw,19px) 14px;display:flex;flex-direction:column;justify-content:center}
+.maps{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.mapHead{padding:12px 0 10px}
+.boardName{font-size:16px;gap:8px}
+.agentA{color:var(--teal)}.agentB{color:var(--orange)}
+.goal{font-size:13px;font-weight:600;color:var(--sub)}
+canvas{display:block;width:100%;height:auto;border-radius:9px;background:#e7eef3;aspect-ratio:1}
+.legend{font-size:12.5px;justify-content:center;gap:14px;padding:10px 0;color:var(--sub)}
+.legend span{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+.legend i{display:inline-grid;place-items:center;font:700 11px var(--mono);background:#2d4357;color:white;width:15px;height:15px;border-radius:3px}
+.legend .exit{background:#674a99}.legend .door{border:1px solid #92a5ad;background:repeating-linear-gradient(-55deg,#77909c 0 2px,#eff4f7 2px 4px)}
+.legend .sight{background:#eaf8fa;border:1.5px dashed #006681}
+.legend .route{background:linear-gradient(#006681 0 30%,transparent 30% 65%,#c85413 65%);border-radius:0;height:8px}
+.ctrl{border-top:1px solid var(--line);padding-top:12px;gap:7px}
+.ctrl button,.ctrl select{height:36px;padding:5px 8px;font-size:13.5px}
+.ctrl #play{min-width:102px;padding-inline:11px}
+.ctrl select{background:#fff;min-width:58px}
+#seek{--value:0%;appearance:none;flex:1;min-width:60px;height:6px;border-radius:8px;background:linear-gradient(to right,var(--teal) var(--value),#d6e4ea var(--value));margin:0 8px;outline-offset:7px}
+#seek::-webkit-slider-thumb{appearance:none;width:15px;height:15px;border:2px solid #fff;background:var(--teal);border-radius:100%;box-shadow:0 0 0 1px var(--teal)}
+#seek::-moz-range-thumb{width:12px;height:12px;background:var(--teal);border-radius:100%;border:2px solid white;box-shadow:0 0 0 1px var(--teal)}
+#time{font:600 13px var(--mono);white-space:nowrap}
+.story{padding:18px 20px;display:flex;flex-direction:column}
+.now{font-size:13px;font-weight:600;letter-spacing:.04em;color:var(--sub)}
+.now span:first-child{color:var(--teal)}
+.status{color:var(--teal);font-size:12px;font-weight:bold;background:#e7f3f7;border-radius:5px;padding:3px 8px}
+[data-state=win] .status{color:var(--green);background:#e3f4e9}
+[data-state=loss] .status{color:var(--red);background:#ffeded}
+h2{font-size:21px;font-weight:700;line-height:1.38;margin:9px 0 5px;letter-spacing:.01em}
+#explain{font-size:14.5px;color:#3e5563;min-height:4.7em;line-height:1.62}
+#signals{border-block:1px solid var(--line);padding:10px 0;margin:12px 0;}
+.sig{gap:4px;font-size:13px;min-height:30px;font-weight:550;white-space:nowrap}
+.sig strong{font:bold 13px var(--mono);color:#174963;background:#edf3f5;padding:2px 7px;border-radius:5px}
+.sig em{font-style:normal;color:var(--muted);font-size:13px}
+.sig .bad{background:#ffedea;color:#a72a38}
+.sig .dot{display:inline-block;margin:0 3px;width:10px;height:10px;border-radius:3px}
+.sig>span{display:flex;align-items:center}
+h3{font-size:13px;font-weight:600;color:var(--sub)}
+#jumps{display:flex;flex-direction:column;flex:1;justify-content:space-around;gap:2px;margin-top:4px}
+#jumps button{width:100%;padding:4px 7px;gap:10px;font-size:14px;text-align:left;justify-content:flex-start;border:1px solid transparent;border-radius:6px;background:none;font-weight:500}
+#jumps button:hover{background:#f2f7f8}
+#jumps button b{font:600 12px var(--mono);color:var(--sub);margin-left:auto}
+#jumps i{width:15px;height:15px;border:1.6px solid #9fb3bd;border-radius:50%;position:relative}
+#jumps .passed i{background:var(--teal);border-color:var(--teal)}
+#jumps .passed i:after{content:"";position:absolute;top:2px;left:4px;width:3px;height:6px;border:solid white;border-width:0 1.5px 1.5px 0;transform:rotate(45deg)}
+#jumps button.current{color:var(--teal);background:#e7f3f6;font-weight:700}
+#jumps button.current i{border:4px solid var(--teal)}
+#jumps button.failed{color:var(--red);background:#fff1ee}
+#jumps button.failed i{border-color:var(--red)}
+#compare{width:100%;margin-top:11px;color:var(--teal);border-color:#b9d2db}
+.stats{padding:15px 20px;margin-top:15px;display:grid;grid-template-columns:1.05fr 1.55fr 1.45fr;gap:28px;align-items:center}
+.stats h3{font-size:16px;color:var(--ink);margin-bottom:3px}
+.stats small,.foot{color:var(--sub);font-size:12px}
+.barRow{display:grid;grid-template-columns:65px 1fr 59px;align-items:center;gap:8px;font-size:13px;line-height:1.75;color:var(--sub)}
+.barRow b{text-align:right;font:600 13px var(--mono)}
+.barRow.selected{font-weight:bold;color:var(--teal)}.barRow.selected b{font-weight:bold}
+.rail{background:#edf1f3;height:7px;overflow:hidden;border-radius:5px}
+.rail i{height:100%;display:block;background:#a5b9c3;min-width:2px;border-radius:5px}
+.selected .rail i{background:var(--teal)}
+#finding{font-size:14px;border-left:1px solid var(--line);padding-left:22px;line-height:1.6}
+.foot{display:flex;justify-content:space-between;gap:10px;padding:12px 2px 0}
+dialog{color:var(--ink);width:min(510px,94vw);padding:20px 24px}dialog::backdrop{background:#0d273a62}
+dialog p{margin:13px 0}
+dialog li{margin-bottom:9px}dialog ol{padding-left:22px}
+dialog form{text-align:right}
+@media(min-width:1000px) and (max-height:860px){
+  main{max-width:clamp(1040px,calc(285vh - 990px),1250px);padding-block:12px}
+  h1{font-size:25px}header p{margin-top:3px;font-size:14px}
+  .nav{padding:10px 0} .mapHead{padding:9px 0}.ctrl{padding-top:9px}
+  .legend{padding:7px 0}.story{padding:14px 16px}
+  .stats{margin-top:11px;padding:10px 15px;gap:19px}.foot{padding-top:8px}
+  #signals{margin:9px 0;padding:6px 0}h2{font-size:20px}
+}
+@media(max-width:1100px){
+  main{padding-inline:16px}.viewer{grid-template-columns:minmax(0,1fr) 31%;gap:12px}
+  .story{padding:13px}.maps{gap:12px}.playfield{padding:0 12px 10px}
+  .nav{gap:12px}.choices+.choices{padding-left:12px}
+  #explain{font-size:14px}.legend{gap:10px}.stats{gap:15px;padding-inline:14px}
+  .ctrl{gap:5px}.ctrl button{padding:5px 7px}.boardName{font-size:15px}.barRow{gap:4px}
+}
+@media(max-width:970px){
+  .viewer{grid-template-columns:1fr}.story{display:grid;grid-template-columns:1.25fr 1fr;gap:0 24px;padding:14px 18px}
+  .now,.talk,#signals{grid-column:1}.quick,#jumps,#compare{grid-column:2}
+  .quick{grid-row:1}#jumps{grid-row:2/4}#compare{grid-row:4}
+  #signals{margin:10px 0 0;padding:6px 0;border-bottom:none}.choices button{font-size:13px;padding:7px 9px}
+  .stats{grid-template-columns:1fr 1.7fr}.stats #finding{grid-column:1/-1;border:0;padding:0}
+  .foot{flex-wrap:wrap}.kicker{display:none}header p{font-size:14px}.mapHead{padding-block:8px}
+  .sig{max-width:320px}.legend{font-size:12px}
+}
+@media(max-width:720px){
+  main{padding:12px 10px}.title{gap:7px}.title svg{width:28px}h1{font-size:20px}
+  header{align-items:flex-start;position:relative}header p{line-height:1.6;font-size:13px;margin:5px 0}
+  #help{position:absolute;right:0;top:1px;padding:4px 7px;font-size:12px}
+  .nav{padding:6px 0 10px;gap:6px}.choices{gap:5px;flex-wrap:wrap}.choices+.choices{padding:0;border:none}.choices>span{font-size:12px}
+  .choices button{font-size:12px;padding:5px 8px}.maps{gap:7px}.mapHead{align-items:flex-start;flex-direction:column;gap:3px}
+  .boardName{font-size:14px}.goal{font-size:12px}.playfield{padding:0 7px 9px}.legend{gap:6px;flex-wrap:wrap;font-size:11px;padding:7px 0}
+  .legend span{gap:2px}.ctrl{flex-wrap:wrap;gap:4px;justify-content:space-between;padding-top:12px}
+  #seek{order:-1;flex:1 0 93%;margin-bottom:10px}#time{font-size:12px}.ctrl select{font-size:12px;padding:3px;min-width:48px}
+  .ctrl #play{min-width:85px;padding:5px}.ctrl button{font-size:13px;padding:5px 6px;height:34px}
+  .story{display:flex;padding:12px 14px}#explain{min-height:0}h2{font-size:19px}#signals{margin:8px 0;border-block:1px solid var(--line)}
+  .sig{max-width:none;justify-content:space-between}#jumps{display:grid;grid-template-columns:1fr 1fr}
+  #jumps button{font-size:12px;gap:4px;padding:4px 2px}#jumps button b{font-size:11px}#jumps i{width:12px;height:12px}
+  .stats{display:flex;flex-direction:column;align-items:stretch;gap:9px;padding:12px 14px}
+  .foot{font-size:11px;gap:4px}.kicker{display:none}
+}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div>
+      <div class="title">
+        <svg width="35" height="35" viewBox="0 0 36 36" fill="none" aria-hidden="true"><rect x="1" y="1" width="34" height="34" rx="9" fill="#14394b"/><path d="M8 9h13v9h-8v9M28 27H20v-4h8V9" stroke="white" stroke-width="2.5" stroke-linejoin="round"/><circle cx="8" cy="9" r="3" fill="#63d3ca"/><circle cx="13" cy="27" r="3" fill="#ffad60"/></svg>
+        <h1>双机器人协作密室</h1><span class="kicker">实验 D · 策略回放</span>
+      </div>
+      <p>甲、乙只知道对方要踩的颜色。它们要在 <b>128 步内</b>交换线索、同步踩板两次，再一起到达出口。</p>
+    </div>
+    <button id="help">任务说明</button>
+  </header>
+  <nav class="nav" aria-label="对照场景">
+    <div class="choices"><span>第 301 局</span><button data-mode="normal">正常协作</button><button data-mode="shuffle">打乱消息</button><button data-mode="reset">清空记忆</button></div>
+    <div class="choices"><span>第 004 局</span><button data-mode="repeat">原图续练</button><button data-mode="vary">改墙续练</button></div>
+  </nav>
+  <div class="viewer">
+    <section class="playfield" aria-label="双人同步回放">
+      <div class="maps">
+        <div><div class="mapHead"><strong class="boardName agentA">甲 · 洞窟</strong><span id="goal0" class="goal"></span></div>
+          <canvas id="map0" width="1020" height="1020" aria-label="甲的洞窟与行走轨迹"></canvas></div>
+        <div><div class="mapHead"><strong class="boardName agentB">乙 · 迷宫</strong><span id="goal1" class="goal"></span></div>
+          <canvas id="map1" width="1020" height="1020" aria-label="乙的迷宫与行走轨迹"></canvas></div>
+      </div>
+      <div class="legend"><span><i>T</i>终端</span><span><i class="exit">E</i>出口</span><span><i class="door"></i>捷径门</span><span><i class="sight"></i>7×7 视野</span><span><i class="route"></i>已走路径</span></div>
+      <div class="ctrl">
+        <button class="primary" id="play">播放讲解</button>
+        <button id="restart" aria-label="回到起点" title="回到起点"><svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><path d="M3 3v6h6M3 9a7 7 0 1 1 1 5"/></svg></button>
+        <button id="prev" aria-label="上一步" title="上一步">−1</button>
+        <button id="next" aria-label="下一步" title="下一步">+1</button>
+        <input type="range" id="seek" min="0" value="0" aria-label="回放步数">
+        <span id="time"></span>
+        <select id="speed" aria-label="倍速"><option value="0.5">0.5×</option><option selected value="1">1×</option><option value="2">2×</option><option value="4">4×</option></select>
+      </div>
+    </section>
+    <aside class="story" id="story">
+      <div class="now"><span id="scene"></span><span class="status" id="status"></span></div>
+      <div class="talk" aria-live="polite"><h2 id="headline"></h2><p id="explain"></p></div>
+      <div id="signals"></div>
+      <h3 class="quick">跳到关键时刻</h3>
+      <div id="jumps"></div>
+      <button id="compare"></button>
+    </aside>
+  </div>
+  <section class="stats">
+    <div><h3>陌生地形通关率 <small>0–50%</small></h3><small>8 个策略种子，每个种子测 512 局<br>示例仅展示其中一局，统计包含失败局。</small></div>
+    <div id="bars"></div>
+    <p id="finding"></p>
+  </section>
+  <div class="foot"><span>互信息组 · 策略种子 1000 · 测试种子 102 · 实际测试轨迹</span><span>关键时刻会放慢播放。空格暂停或继续，方向键逐步查看。</span></div>
+</main>
+<dialog id="rules">
+<h2>机器人怎样才能通关？</h2>
+<ol>
+<li>两台机器人在不同的房间。先分别到达 T。甲只看到乙要踩的颜色，乙只看到甲要踩的颜色。</li>
+<li>双方可以静默，或立即、延迟一步发送一个符号。发送时机和符号含义由训练决定。有人延迟时，两人都要多等一步。</li>
+<li>各自解码并选板。必须在正确的色板上同时等待一步才能开锁。可以路过错板，在错板上等待则立即失败。</li>
+<li>第一把锁打开后，捷径门开放，再交换一次线索。开完第二把锁，128 步内双方同时位于各自的 E 即通关。</li>
+</ol>
+<p><b>它们能看到多少？</b> 行走时网络只接收局部 7×7 墙图、所选目标的相对位置、上一步动作与可行动作限制。全图、轨迹和讲解只给观众看。</p>
+<p><b>这支队伍学到的约定</b>　红色用静默，蓝色用 S1，绿色用 S3，黄色用 S2。其他队伍可能学到不同的对应关系。</p>
+<form method="dialog"><button class="primary">返回演示</button></form>
+</dialog>
+<script>
+"use strict";
+const data={"levels":{"301":{"case":301,"targets":[[3,2],[0,1]],"landmarks":[[188,211,91,55,266,215],[36,267,31,165,123,93]],"tx":[[0,5],[6,7]],"rooms":[{"kind":5,"seed":300509,"start":131,"goals":[188,211,55,91,266,215],"doors":[246,77],"floor":["#################","##.#.....########","#.........#..##.#","###.......#.##..#","###...#.###.##..#","####........##.##","####....###.##.##","######..###....##","######..........#","#######....##.#.#","######...####.###","#..........##.###","####...........##","####...#.###....#","###..##.###.....#","#######......#..#","#################"],"split":"novel"},{"kind":4,"seed":300409,"start":25,"goals":[36,165,31,267,123,93],"doors":[149,233],"floor":["#################","#...........#...#","#...#.###.#.###.#","#...#.#...#.#...#","###.#.#####.#.###","#...#.#.....#...#","#####.###.###.###","#.#...........#.#","#.#####.#.#.###.#","#.......#.#...#.#","#.####..###.#.#.#","#...#.......#.#.#","#.#######.#.#.#.#","#.#...#.#...#...#","#.###.#.#####.#.#","#...#.........#.#","#################"],"split":"novel"}],"normal":{"pos":[[131,25],[130,24],[147,23],[146,22],[145,21],[144,20],[143,37],[142,36],[125,36],[108,36],[107,36],[106,36],[89,36],[72,36],[71,36],[54,36],[37,36],[36,36],[35,36],[36,36],[37,36],[54,36],[71,36],[72,36],[89,36],[106,36],[107,36],[108,36],[125,36],[142,36],[143,36],[160,36],[177,36],[176,36],[193,36],[192,36],[191,36],[190,36],[189,36],[188,36],[188,36],[189,53],[190,54],[191,71],[192,88],[193,87],[194,88],[211,71],[212,54],[213,37],[214,20],[215,21],[216,22],[233,39],[250,56],[249,73],[266,90],[266,107],[266,124],[266,125],[266,126],[266,143],[266,160],[266,177],[266,194],[266,195],[266,196],[266,197],[266,198],[266,215],[266,232],[266,231],[266,232],[266,215],[266,198],[266,181],[266,164],[266,165],[266,166],[266,183],[266,200],[266,217],[266,234],[266,251],[266,268],[266,267],[266,267],[266,267],[265,268],[264,251],[263,234],[246,217],[229,200],[212,183],[195,166],[178,149],[161,132],[144,115],[143,98],[126,99],[125,100],[108,99],[107,98],[90,81],[73,64],[56,65],[55,66],[55,49],[55,32],[55,31],[55,31],[72,30],[89,31],[90,32],[107,49],[108,66],[125,65],[142,64],[143,81],[144,98],[161,115],[178,132],[195,131],[196,130],[197,129],[214,128],[215,111],[215,94],[215,93]],"rx":[[2,3],[0,1]],"pick":[[3,2],[0,1]],"events":[39,86,110,128],"wrong":false},"shuffle":{"pos":[[131,25],[130,24],[147,23],[146,22],[145,21],[144,20],[143,37],[142,36],[125,36],[108,36],[107,36],[106,36],[89,36],[72,36],[71,36],[54,36],[37,36],[36,36],[35,36],[36,36],[37,36],[54,36],[71,36],[72,36],[89,36],[106,36],[107,36],[108,36],[125,36],[142,36],[143,36],[160,36],[177,36],[176,36],[193,36],[192,36],[191,36],[190,36],[189,36],[188,36],[188,36],[189,53],[190,54],[191,71],[192,88],[193,87],[176,88],[177,71],[160,54],[143,37],[126,20],[125,21],[108,22],[91,39],[90,56],[73,73],[56,90],[55,107],[55,124]],"rx":[[3,3],[0,2]],"pick":[[2,2],[0,3]],"events":[39,0,0,0],"wrong":true},"reset":{"pos":[[131,25],[130,24],[147,23],[146,22],[145,21],[144,20],[143,19],[142,36],[125,36],[108,36],[107,36],[106,36],[89,36],[72,36],[89,36],[106,36],[107,36],[108,36],[125,36],[142,36],[143,36],[160,36],[177,36],[176,36],[193,36],[192,36],[191,36],[190,36],[189,36],[188,36],[188,36],[189,53],[190,54],[191,71],[192,88],[193,87],[194,88],[211,71],[212,88],[213,87],[214,88],[215,71],[216,88],[233,87],[250,88],[267,71],[266,88],[266,87],[266,88],[266,71],[266,88],[266,87],[266,88],[266,71],[266,88],[266,87],[266,88],[266,71],[266,88],[266,87],[266,88],[266,71],[266,88],[266,87],[266,88],[266,71],[266,88],[266,87],[266,88],[266,71],[266,88],[266,87],[266,88],[266,71],[266,88],[266,87],[266,88],[266,71],[266,88],[266,87],[266,88],[266,71],[266,88],[266,87],[266,88],[266,71],[266,88],[266,87],[266,88],[266,71],[266,88],[266,87],[266,88],[266,71],[266,88],[266,87],[266,88],[266,71],[266,88],[266,87],[266,88],[266,71],[266,88],[266,87],[266,88],[266,71],[266,88],[266,87],[266,88],[266,71],[266,88],[266,87],[266,88],[266,71],[266,88],[266,87],[266,88],[266,71],[266,88],[266,87],[266,88],[266,71],[266,88],[266,87],[266,88],[266,71],[266,88],[266,87],[266,88]],"rx":[[2,3],[0,1]],"pick":[[3,2],[0,1]],"events":[29,0,0,0],"wrong":false}},"4":{"case":4,"targets":[[0,2],[0,2]],"landmarks":[[108,251,162,192,213,27],[156,249,239,81,163,195]],"tx":[[0,7],[0,7]],"rooms":[{"kind":5,"seed":300502,"start":95,"goals":[108,162,213,192,251,27],"doors":[179,252],"floor":["#################","##########..###.#","##########..##..#","###########.....#","#########.......#","######..........#","######......###.#","######.......#..#","######....###...#","######.#..###...#","######.#####....#","#####..#..#.....#","#####...........#","#.....##.##...#.#","#.....##.#....#.#","#.....#.......#.#","#################"],"split":"novel"},{"kind":4,"seed":300401,"start":168,"goals":[156,81,163,239,249,195],"doors":[99,181],"floor":["#################","#.....#.......#.#","#.###.###.###.#.#","#.#...#...#.....#","#.#.#######.#.###","#.#.#.........#.#","#.#.#.###.###.#.#","#.#...#.....#...#","###.###.#.#.###.#","#.#.............#","#.#####.#.#######","#.#...........#.#","#.#.#####.###.#.#","#.#.#.#...#.....#","#.#.#.#.#.#.###.#","#...#...#.#...#.#","#################"],"split":"novel"}],"repeat":{"pos":[[95,168],[94,167],[93,166],[92,165],[91,164],[108,163],[108,162],[108,161],[108,160],[108,159],[108,158],[108,157],[108,156],[109,157],[110,158],[127,159],[144,160],[161,161],[162,162],[145,179],[128,196],[129,213],[130,230],[131,247],[131,264],[130,247],[131,230],[131,213],[130,196],[131,197],[131,198],[130,199],[131,200],[131,217],[130,234],[131,233],[131,232],[130,249],[131,249],[131,249],[130,249],[131,249],[131,249],[130,249],[131,249],[131,249],[130,249],[131,249],[131,249],[130,249],[131,249],[131,249],[130,249],[131,249],[131,249],[130,249],[131,249],[131,249],[130,249],[131,249],[131,249],[130,249],[131,249],[131,249],[130,249],[131,249],[131,249],[130,249],[131,249],[131,249],[130,249],[131,249],[131,249],[130,249],[131,249],[131,249],[130,249],[131,249],[131,249],[130,249],[131,249],[131,249],[130,249],[131,249],[131,249],[130,249],[131,249],[131,249],[130,249],[131,249],[131,249],[130,249],[131,249],[131,249],[130,249],[131,249],[131,249],[130,249],[131,249],[131,249],[130,249],[131,249],[131,249],[130,249],[131,249],[131,249],[130,249],[131,249],[131,249],[130,249],[131,249],[131,249],[130,249],[131,249],[131,249],[130,249],[131,249],[131,249],[130,249],[131,249],[131,249],[130,249],[131,249],[131,249],[130,249],[131,249],[131,249],[130,249],[131,249]],"rx":[[0,3],[0,3]],"pick":[[0,2],[0,2]],"events":[12,0,0,0],"wrong":false},"vary":{"pos":[[95,168],[112,167],[111,166],[110,165],[109,164],[108,163],[108,162],[108,161],[108,160],[108,159],[108,158],[108,157],[108,156],[109,157],[110,158],[127,159],[144,160],[161,177],[162,194],[145,195],[128,196],[129,197],[130,198],[131,199],[131,200],[130,217],[129,234],[128,233],[145,232],[162,249],[161,249],[162,249],[161,249],[144,249],[143,249],[142,249],[159,249],[176,249],[193,249],[210,249],[211,249],[212,249],[213,249],[214,249],[215,249],[216,249],[233,249],[250,249],[251,249],[251,249],[251,249],[250,232],[249,233],[248,234],[249,217],[232,200],[215,199],[198,198],[199,181],[216,164],[215,147],[214,130],[213,129],[212,128],[211,111],[210,94],[209,95],[192,96],[192,97],[192,98],[192,81],[192,81],[193,98],[176,97],[159,96],[142,95],[143,94],[144,111],[127,128],[128,145],[129,162],[112,179],[95,196],[78,195],[79,195],[62,195],[45,195],[28,195],[27,195]],"rx":[[0,3],[0,3]],"pick":[[0,2],[0,2]],"events":[12,49,71,88],"wrong":false}}},"rates":{"normal":"11.91","shuffle":"0.29","reset":"4.79","repeat":"12.72","vary":"46.85"},"replication":{"repeat":"9.25","vary":"31.64"},"fresh":"83.08"};
+const $ = id=>document.getElementById(id);
+const names={normal:'正常协作',shuffle:'打乱消息',reset:'清空记忆',repeat:'原图续练',vary:'改墙续练'};
+const nextMode={normal:'shuffle',shuffle:'reset',reset:'repeat',repeat:'vary',vary:'normal'};
+const colors=['#c13344','#2159bf','#107550','#ffd33d'], letters='红蓝绿黄';
+const team=['#006681','#c85413'];
+const cue={
+ normal:[
+  [0,'先到各自的终端 T','甲和乙看不到对方，只能根据附近的墙和目标方向找路。先到 T 的一方要等队友。'],
+  [7,'乙先到，等待甲','乙只用 7 步就到了终端。甲得从洞窟上方绕行，双方到齐才有机会交换第一轮线索。'],
+  [39,'第一次交换线索','甲看见乙需要红色，于是保持静默。乙看见甲需要黄色，选择延迟一步发 S2。两人都要等一拍。'],
+  [40,'甲去黄板，乙去红板','甲收到 S2，选黄板。乙听到静默，选红板。这个约定来自训练，环境没有给符号指定颜色。'],
+  [47,'路过错板也可以','第 47 步，甲经过红板，继续朝黄板前进。只有在错误色板上选择等待，才会判负。'],
+  [56,'甲已到黄板，等乙绕路','甲停在黄板，乙仍要绕过多道墙。双方都在正确的板上等待一步，第一把锁才会打开。'],
+  [86,'第一把锁打开','两人同步确认，斜线标记的捷径门开放。第二轮甲发 S1，乙发 S3，双方都延迟一步。'],
+  [87,'目标换成绿板和蓝板','甲读出绿色，乙读出蓝色。目标变了，机器人需要重新规划接下来的每一步。'],
+  [110,'第二把锁打开','还剩 18 步。现在只需分别到达紫色出口 E。先到的一方仍要等队友抵达。'],
+  [126,'只剩最后两步','甲已在出口。乙还差两步，晚一步都会超时。'],
+  [128,'第 128 步，双人通关','两轮暗号都被正确读出，两人刚好赶在时限内撤离。切换到打乱消息，观察同一张图上甲的目标如何改变。']
+ ],
+ shuffle:[
+  [0,'同一关，只打乱消息','起点、地图和策略都不变。把同一轮收到的消息在不同测试局之间重排，检验它们是否真的听懂了队友。'],
+  [39,'乙发出的是 S2','甲应该踩黄板。和正常协作一样，乙选择延迟一步发送 S2，但接收端的消息将被打乱。'],
+  [40,'甲收到了错误的 S3','本应收到 S2 的甲拿到了另一局的 S3，于是改去绿板。乙仍读出红色，两人的决定已经不可能同时正确。'],
+  [57,'甲走到了绿板','此时甲仍可离开绿板。如果它选择停留，就会在错误的色板上确认。'],
+  [58,'第 58 步，错板失败','甲在绿板等待，实际需要的是黄板。与正常协作相比，地图和网络权重相同，只有接收消息被打乱。']
+ ],
+ reset:[
+  [0,'每走一步就清空记忆','保留正确的通信和局部墙图，每一步都清空导航网络的 GRU 记忆。观察乙走出终端后会发生什么。'],
+  [29,'更早会合，消息仍正确','两人第 29 步就到达终端，比正常协作早 10 步。乙延迟发出 S2，甲仍然用静默表示红色。'],
+  [30,'甲去黄板，乙去红板','两台机器人都选对了颜色。没有上一段路的记忆，乙能否在岔口找到出路？'],
+  [37,'乙回到了同一格','从第 33 步起，乙在三个相邻格子之间反复走动，每四步回到原处。虚框内是当前可看到的墙图。'],
+  [46,'甲在黄板一直等待','乙不断回到同一个岔口。通信给出了正确目标，但不能替它找出绕开障碍的路线。'],
+  [128,'时间耗尽，第一锁未开','乙一直没有走到红板。虽然暗号正确，丢失行走历史仍让这次协作失败。']
+ ],
+ repeat:[
+  [0,'换一关，测试陌生布局','第 004 局对比两种等量续练方法。这里保持原训练地图不变，只让导航策略多练习 15,360 局。'],
+  [12,'双方都用静默表示红色','这一轮两人都要找红板。颜色判断正确，难点在于甲要绕过洞窟右侧的障碍。'],
+  [26,'甲在死路里来回试探','从第 23 步起，甲在两个格子间徘徊，偶尔停住。两次续练使用相同的训练起点与目标，区别在于墙的布局。'],
+  [37,'乙已到红板，甲仍被困','乙抵达后等待。只有两人同时在各自的红板上确认，才会开启第一把锁。'],
+  [128,'原图续练仍然超时','甲没能走出死路。切换到改墙续练，观察另一份策略在同一张测试图的第 26 步如何改变方向。']
+ ],
+ vary:[
+  [0,'只改变训练时的墙','续练局数和通信策略保持不变，在训练中随机改变墙体。测试时仍用与原图续练完全相同的第 004 局。'],
+  [12,'双方都去红板','两人仍用静默表示红色。留意甲能否退出原图续练时卡住的那条通道。'],
+  [26,'甲走出了重复路线','甲继续向左折返，绕过死路，再从左下方接近红板。'],
+  [49,'第一把锁打开','双方都在红板上等待，捷径开放。两人下一轮都要去绿板，都选择延迟发 S3。'],
+  [50,'双方改去绿板','相同的接收符号 S3 指向绿色。两台机器人分别穿过自己的房间去开第二把锁。'],
+  [71,'第二把锁打开','两人都已确认绿色目标，距离时限还有 57 步。现在只需各自前往出口 E。'],
+  [88,'第 88 步，提前通关','同一关中，原图续练没能开锁，改墙续练提前 40 步通关。下方给出了多次测试的平均表现。']
+ ]
+};
+const milestones={
+ normal:[[0,'从起点出发'],[40,'读出第一轮暗号'],[86,'开启第一把锁'],[110,'开启第二把锁'],[128,'双人通关']],
+ shuffle:[[0,'从起点出发'],[39,'乙发出 S2'],[40,'甲误收 S3'],[57,'抵达绿板'],[58,'错板失败']],
+ reset:[[0,'从起点出发'],[29,'到达终端'],[37,'乙回到原处'],[46,'甲抵达黄板'],[128,'超时失败']],
+ repeat:[[0,'从起点出发'],[12,'交换线索'],[26,'甲困在死路'],[37,'乙到达红板'],[128,'超时失败']],
+ vary:[[0,'从起点出发'],[26,'甲走出死路'],[49,'开启第一把锁'],[71,'开启第二把锁'],[88,'双人通关']]
+};
+let mode, level, run, t, last, playing=false, timer=null;
+const posX=p=>(p%17)*60+30,posY=p=>Math.floor(p/17)*60+30;
+const symbol=m=>m?'S'+((m-1)%4+1):'静默';
+const phase=()=>run.events.filter(n=>n>0&&n<=t).length;
+const isLate=k=>level.tx.some(x=>x[k]>4);
+const delayed=k=>isLate(k)&&run.events[k]===t;
+function draw(side,stage){
+ const ctx=$('map'+side).getContext('2d'),room=level.rooms[side],tone=team[side];
+ const here=run.pos[t][side],X=posX(here),Y=posY(here),marks=level.landmarks[side];
+ const k=stage-1;
+ const target=stage===0?0:stage>=3?5:delayed(k)?-1:run.pick[side][k]+1;
+ const at=here===marks[target];
+ const what=target<0?'':target===0?'终端 T':target===5?'出口 E':letters[target-1]+'板';
+ const stayed=t>0&&here===run.pos[t-1][side];
+ let hint=target<0?'等候消息':stage===4?'已撤离':at?(stayed?'等待队友':'抵达'+what):'前往'+what;
+ if(t===last && run.wrong && target>0 && target<=4 && at && target!==level.targets[side][k]+1)hint='停在错板上';
+ $('goal'+side).textContent=hint;
+ function box(x,y,w,h,r,fill,stroke,lw=2){
+  ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fillStyle=fill;ctx.fill();
+  if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=lw;ctx.stroke()}
+ }
+ function line(x,y,u,v,c,l){
+  ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(u,v);ctx.strokeStyle=c;ctx.lineWidth=l;ctx.stroke();
+ }
+ function dot(x,y,r,c){ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fillStyle=c;ctx.fill()}
+ ctx.lineJoin='round';ctx.lineCap='round';ctx.fillStyle='#ebf1f4';ctx.fillRect(0,0,1020,1020);
+ const x0=Math.max(0,X-210),x1=Math.min(1020,X+210),y0=Math.max(0,Y-210),y1=Math.min(1020,Y+210);
+ box(x0,y0,x1-x0,y1-y0,0,side?'#fff7e8':'#e0fbff');
+ for(let j=0;j<289;j++){
+  const x=posX(j),y=posY(j),door=room.doors.includes(j);
+  const wall=room.floor[Math.floor(j/17)][j%17]==='#'&&!(door&&stage>=2);
+  const seen=Math.max(Math.abs(x-X),Math.abs(y-Y))<=180;
+  if(wall){
+   box(x-30,y-30,60.3,60.3,0,seen?'#668397':'#49637a');
+   box(x-28,y-29,56,54,5,seen?'#8da7b6':'#5e788c');
+   line(x-21,y-24,x+21,y-24,'#ffffff2b',2.6);
+   if(door)for(let h=-13;h<14;h+=13)line(x+h-8,y+16,x+h+8,y-16,'#fff',5);
+  }else if(door){
+   line(x-20,y-9,x-20,y+9,'#25815b',5);line(x+20,y-9,x+20,y+9,'#25815b',5)
+  }else dot(x,y,2.4,seen?'#b4cbd1':'#cbd7dd');
+ }
+ ctx.setLineDash([13,10]);
+ box(x0+3,y0+3,x1-x0-6,y1-y0-6,10,'transparent','#ffffffbf',7);
+ box(x0+3,y0+3,x1-x0-6,y1-y0-6,10,'transparent',tone,4);
+ ctx.setLineDash([]);
+ ctx.beginPath();run.pos.slice(0,t+1).forEach((q,j)=>{const x=posX(q[side]),y=posY(q[side]);if(j)ctx.lineTo(x,y);else ctx.moveTo(x,y)});
+ ctx.lineWidth=16;ctx.strokeStyle='#ffffff';ctx.stroke();
+ ctx.lineWidth=9;ctx.strokeStyle=tone;ctx.stroke();
+ const start=run.pos[0][side];dot(posX(start),posY(start),10,tone);dot(posX(start),posY(start),4,'white');
+ marks.forEach((p,j)=>{
+   const x=posX(p),y=posY(p),col=j===0?'#203c51':j===5?'#674a99':colors[j-1];
+   if(j===target){
+    box(x-32,y-32,64,64,12,'white',tone,5);
+   }
+   box(x-24,y-24,48,48,8,col,'#fff',2);
+   ctx.font='bold 31px "PingFang SC","Microsoft Yahei",sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle=j===4?'#583600':'white';
+   ctx.fillText('T红蓝绿黄E'[j],x,y+2)
+ });
+ // When the robot stands on a plate, leave a coloured rim visible.
+ const on=marks.indexOf(here);
+ if(on>=0){
+  const c=on===0?'#203c51':on===5?'#674a99':colors[on-1];
+  box(X-30,Y-30,60,60,11,c,'#fff',2.7);
+ }
+ ctx.save();ctx.translate(X,Y);ctx.scale(on>=0 ? .78 : 1.12,on>=0 ? .78 : 1.12);
+ line(0,-13,0,-27,'white',9);dot(0,-28,8,'white');
+ line(0,-13,0,-27,tone,5);dot(0,-28,5.2,tone);
+ box(-27,-21,54,44,13,tone,'white',4);
+ box(-19,-12,38,23,8,'#092939');
+ box(-12,-7,7,13,3,'white');box(5,-7,7,13,3,'white');
+ line(-9,22,-9,25,tone,6);line(9,22,9,25,tone,6);
+ ctx.restore();
+}
+function signals(stage){
+ const k=stage<2?0:1;
+ const sending=stage>0&&delayed(k);
+ const labelColor=c=>'<i class="dot" style="background:'+colors[c]+'"></i>'+letters[c];
+ const rows=[0,1].map(i=>{
+   const other=1-i,a='甲乙'[i],b='甲乙'[other];
+   if(!stage)return '<div class="sig"><span>'+a+'的线索</span><em>到达终端后揭示</em><span>交给'+b+'</span></div>';
+   const tx=level.tx[i][k],rx=run.rx[other][k],correct=level.targets[other][k],chosen=run.pick[other][k];
+   const bad=!sending&&symbol(tx)!==symbol(rx);
+   const radio=bad?symbol(tx)+' → '+symbol(rx):(tx>4?'延迟 ':'')+symbol(tx);
+   return '<div class="sig"><span>'+a+'见'+labelColor(correct)+'</span><em>→</em><strong class="'+(bad?'bad':'')+'">'+radio+'</strong><em>→</em><span>'+b+(sending?'等待':'选'+labelColor(chosen))+'</span></div>';
+ });
+ $('signals').innerHTML='<h3>'+(!stage?'线索由队友提供':(stage<2?'第一轮':'第二轮')+' · '+(sending?'等待消息送达':'线索、暗号与选择'))+'</h3>'+rows.join('');
+}
+function results(){
+ const transfer=level.case===4;
+ const group=transfer?['repeat','vary']:['normal','shuffle','reset'];
+ const max=50;  // Common percentage scale for all five runs.
+ $('bars').innerHTML=group.map(k=>'<div class="barRow '+(k===mode?'selected':'')+'"><span>'+names[k]+'</span><div class="rail"><i style="width:'+(+data.rates[k]*100/max)+'%"></i></div><b>'+data.rates[k]+'%</b></div>').join('');
+ $('finding').textContent=transfer?
+  '固定模型后，另用 64 张新图复验。原图续练通关率为 '+data.replication.repeat+'%，改墙续练为 '+data.replication.vary+'%，8 对种子均有提升。':
+  '正常协作在同类新图上能通过 '+data.fresh+'% 的关卡。换成迷宫和洞窟后降至 '+data.rates.normal+'%，打乱消息后仅 '+data.rates.shuffle+'%。';
+}
+function paint(){
+ const stage=phase(),ended=t===last,win=stage===4;
+ const [,title,desc]=cue[mode].filter(v=>v[0]<=t).pop();
+ $('seek').value=t;$('seek').style.setProperty('--value',100*t/last+'%');
+ $('prev').disabled=t===0;$('next').disabled=ended;
+ $('time').textContent=t+' / '+last+' 步';
+ $('story').dataset.state=ended?(win?'win':'loss'):'active';
+ $('status').textContent=ended?(win?'成功撤离':run.wrong?'错板失败':'超时失败'):'还剩 '+(128-t)+' 步';
+ $('headline').textContent=title;$('explain').textContent=desc;
+ signals(stage);
+ draw(0,stage);draw(1,stage);
+ const now=milestones[mode].filter(m=>m[0]<=t).length-1;
+ [...$('jumps').children].forEach((b,i)=>{
+  b.className=i<now?'passed':i===now?ended?(win?'passed':'failed'):'current':'';
+  b.setAttribute('aria-current',i===now?'step':'false')
+ });
+ const action=playing?'暂停':ended?'重新播放':t?'继续播放':'播放讲解';
+ $('play').innerHTML='<svg width="13" height="13" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="'+(playing?'M2 1h4v14H2z M10 1h4v14h-4z':'M2 1l13 7-13 7z')+'"/></svg>'+action;
+}
+function stop(){clearTimeout(timer);playing=false}
+function go(n){stop();t=Math.min(last,Math.max(0,n));paint()}
+function play(){
+ if(playing){go(t);return}
+ if(t===last)t=0;
+ playing=true;paint();schedule();
+}
+function schedule(){
+ const key=cue[mode].some(c=>c[0]===t);
+ const delay=(key?(t===0?950:2350):145)/Number($('speed').value);
+ timer=setTimeout(()=>{
+   if(!playing)return;
+   t++;
+   if(t===last)stop();
+   paint();
+   if(playing)schedule()
+ },delay)
+}
+function change(key,autoplay=false){
+ stop();mode=key;t=0;
+ level=data.levels[mode==='repeat'||mode==='vary'?4:301];run=level[key];last=run.pos.length-1;
+ $('seek').max=last;$('scene').textContent='第 '+String(level.case).padStart(3,'0')+' 局 · '+names[key];
+ document.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===key?'true':'false'));
+ $('jumps').replaceChildren();
+ milestones[mode].forEach(([n,title])=>{
+   const b=document.createElement('button');b.innerHTML='<i></i>'+title+'<b>第 '+n+' 步</b>';
+   b.onclick=()=>go(n);$('jumps').append(b)
+ });
+ $('compare').textContent=mode==='reset'?'下一关 · 训练地形对照 →':mode==='vary'?'返回第 301 局 →':'对比 · '+names[nextMode[mode]]+' →';
+ results();paint();if(autoplay)play()
+}
+document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>change(b.dataset.mode));
+$('play').onclick=play;$('prev').onclick=()=>go(t-1);$('next').onclick=()=>go(t+1);
+$('restart').onclick=()=>go(0);$('seek').oninput=e=>go(+e.target.value);
+$('speed').onchange=()=>{if(playing){clearTimeout(timer);schedule()}};
+$('compare').onclick=()=>change(nextMode[mode],true);
+$('help').onclick=()=>{go(t);$('rules').showModal()};
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&playing)go(t)});
+document.addEventListener('keydown',e=>{
+ if($('rules').open||e.target.matches('input,select'))return;
+ if(e.code==='Space'){e.preventDefault();play()}
+ if(e.key==='ArrowLeft'){e.preventDefault();go(t-1)}
+ if(e.key==='ArrowRight'){e.preventDefault();go(t+1)}
+});
+change('normal');
+</script>
+</body>
+</html>
